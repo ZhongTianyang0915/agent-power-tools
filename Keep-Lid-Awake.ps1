@@ -46,18 +46,41 @@ function Update-Plan($scheme) {
     }
 }
 
+function Restore-PlanValue($scheme, $group, $setting, $source, $original) {
+    # All timer overrides are zero. Read again before each individual write.
+    if ($null -eq $original) { return }
+    $pair = Get-PlanValues $scheme $group $setting
+    $index = if ($source -eq 'AC') { 0 } else { 1 }
+    $live = $pair[$index]
+    if ($live -eq $original) { return }
+    if ($live -ne 0) {
+        Write-Host "Kept newer $source setting for $setting."
+        return
+    }
+    $verb = if ($source -eq 'AC') { '/setacvalueindex' } else { '/setdcvalueindex' }
+    Invoke-PowerCfg $verb $scheme $group $setting $original | Out-Null
+}
+
 function Restore-Plan {
     $saved = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
     if ($WatchSession -and $saved.Session -ne $WatchSession) { return }
     $scheme = ([guid]$saved.Scheme).ToString()
-    Set-PlanValues $scheme SUB_BUTTONS LIDACTION $saved.Ac $saved.Dc
-    # Legacy snapshots only contain lid settings.
-    if ($null -ne $saved.IdleAc -and $null -ne $saved.IdleDc) {
-        Set-PlanValues $scheme SUB_SLEEP STANDBYIDLE $saved.IdleAc $saved.IdleDc
+    # A failed read or write must not block recovery of the other three values.
+    # Retain the snapshot for the watchdog or a later -Restore on any error.
+    $failures = @()
+    foreach ($entry in @(
+        @('SUB_BUTTONS','LIDACTION','AC',$saved.Ac),
+        @('SUB_BUTTONS','LIDACTION','DC',$saved.Dc),
+        @('SUB_SLEEP','STANDBYIDLE','AC',$saved.IdleAc),
+        @('SUB_SLEEP','STANDBYIDLE','DC',$saved.IdleDc)
+    )) {
+        try { Restore-PlanValue $scheme @entry }
+        catch { $failures += $_.Exception.Message }
     }
     Update-Plan $scheme
+    if ($failures.Count) { throw ($failures -join [Environment]::NewLine) }
     Remove-Item -LiteralPath $stateFile
-    Write-Host 'Original power settings restored.'
+    Write-Host 'Timer overrides removed. Newer settings kept.'
 }
 
 try {

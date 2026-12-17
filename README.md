@@ -15,6 +15,8 @@ Extract the ZIP and keep each `.cmd` file beside its matching `.ps1` file. Both 
 
 ### Keep Lid Awake
 
+On timeout, early stop or recovery, the tool checks lid action and idle sleep separately for plugged-in and battery power. It restores only values that still match the temporary setting (zero). If you set a different value during the timer, it stays in place. An intentional change to the same zero value cannot be detected. If a setting cannot be read, the tool keeps the snapshot for a later retry.
+
 Enter 0.1–1440 minutes or press Enter. Keep the console open. When active, the tool temporarily disables lid sleep and idle sleep for both power sources on the current power plan. A hidden helper restores settings on process exit. After a power loss, launch again to recover the saved settings or use `Keep-Lid-Awake.cmd -Restore`.
 
 Designed for short transitions such as carrying a laptop between workspaces. **Do not run a laptop inside a closed backpack.** Keep vents clear on a firm, ventilated surface. Sleep or shut down before packing. Manual sleep, low battery, microphone settings and connectivity can still interrupt work or calls.
@@ -42,6 +44,8 @@ Double-click and enter 1–1440 whole minutes or press Enter. It requests displa
 **[下载并解压 ZIP](https://github.com/ZhongTianyang0915/agent-power-tools/releases/latest)**，将每个 `.cmd` 文件和同名 `.ps1` 文件放在一起。两个工具都使用 Windows PowerShell。
 
 ### Keep Lid Awake · 临时合盖不休眠
+
+计时到期、提前停止或异常恢复时，工具会分别检查接电和电池下的合盖动作、空闲睡眠时间。只有仍等于临时值（零）的项目才会还原，计时期间改成其他值的项目会保留。手动设为同样的零值无法区分。若读取失败，会保留原始快照以便重试。
 
 双击 **[Keep-Lid-Awake.cmd](Keep-Lid-Awake.cmd)**，输入 0.1–1440 分钟或按回车。确认生效后可合盖，允许息屏。当前电源方案在接电和使用电池时均临时关闭合盖与空闲睡眠。按回车、到期或进程意外退出后还原。断电后重新运行工具或使用 `Keep-Lid-Awake.cmd -Restore` 恢复。
 
