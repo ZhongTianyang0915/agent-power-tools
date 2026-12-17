@@ -1,7 +1,8 @@
-param(
+﻿param(
     [ValidateRange(1, 1440)]
     [int]$Minutes = 30,
-    [switch]$Prompt
+    [switch]$Prompt,
+    [guid]$TraySignal
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,7 +33,11 @@ if ([DisplayWakeRequest]::SetThreadExecutionState($continuous -bor $displayAndSy
 try {
     Write-Host ('Screen will stay on until {0:yyyy-MM-dd HH:mm:ss} (local time).' -f (Get-Date).AddMinutes($Minutes))
     Write-Host 'Close this window to stop early.'
-    [Threading.Thread]::Sleep($Minutes * 60 * 1000)
+    if ($TraySignal) {
+        $signal = [Threading.EventWaitHandle]::OpenExisting("Local\AgentPower-$TraySignal")
+        try { [void]$signal.WaitOne([int]($Minutes * 60000)) }
+        finally { $signal.Dispose() }
+    } else { [Threading.Thread]::Sleep($Minutes * 60 * 1000) }
 }
 finally {
     [void][DisplayWakeRequest]::SetThreadExecutionState($continuous)

@@ -4,6 +4,8 @@ Choose **Keep Lid Awake** to close your laptop briefly during a task or voice ca
 
 **[Download the ZIP](https://github.com/ZhongTianyang0915/agent-power-tools/releases/latest)** · **[简体中文](#windows-智能体电源工具)**
 
+Open **Tray.cmd**, then right-click the tray icon. Both timers have independent 15, 30, 60, 120 and 240 minute presets. The menus show end times. Stop one, stop all or exit to stop both. Only timers started by this tray are managed. For custom times, use the separate launchers below.
+
 Extract the ZIP and keep each `.cmd` file beside its matching `.ps1` file. Both tools use Windows PowerShell.
 
 | Launcher | Use | Stop early |
@@ -13,9 +15,9 @@ Extract the ZIP and keep each `.cmd` file beside its matching `.ps1` file. Both 
 
 ### Keep Lid Awake
 
-Double-click, enter 0.1–1440 minutes or press Enter. Wait for the confirmation before closing the lid. This changes the current power plan's plugged-in and battery lid actions to Do nothing. Keep the console open. On expiry it restores both values. After a crash or forced close, run the tool again to recover the saved values from %LOCALAPPDATA%\Keep-Lid-Awake-state.json. A second run may be needed to start a fresh timer.
+Enter 0.1–1440 minutes or press Enter. Keep the console open. When active, the tool temporarily disables lid sleep and idle sleep for both power sources on the current power plan. A hidden helper restores settings on process exit. After a power loss, launch again to recover the saved settings or use `Keep-Lid-Awake.cmd -Restore`.
 
-Designed for short transitions such as carrying a laptop between workspaces. **Do not run a laptop inside a closed backpack.** Keep vents clear on a firm, ventilated surface. Sleep or shut down before packing. Idle sleep, low battery, microphone settings and connectivity can still interrupt work or calls.
+Designed for short transitions such as carrying a laptop between workspaces. **Do not run a laptop inside a closed backpack.** Keep vents clear on a firm, ventilated surface. Sleep or shut down before packing. Manual sleep, low battery, microphone settings and connectivity can still interrupt work or calls.
 
 ### Keep Screen On
 
@@ -33,15 +35,17 @@ Double-click and enter 1–1440 whole minutes or press Enter. It requests displa
 
 ## Windows 智能体电源工具
 
+打开 **Tray.cmd**，右击托盘图标即可分别启用两种计时。支持 15、30、60、120、240 分钟，菜单显示结束时间。可单独停止、全部停止或退出。托盘仅管理从该入口启动的计时。自定义时长可继续用原入口。
+
 任务或语音通话还在进行，想短暂合上笔记本？选 **Keep Lid Awake**。想随时抬头查看 AI 的工作进度，又不想反复移动鼠标唤醒屏幕？选 **Keep Screen On**。两个工具都默认运行 30 分钟，无需安装或常驻服务。
 
 **[下载并解压 ZIP](https://github.com/ZhongTianyang0915/agent-power-tools/releases/latest)**，将每个 `.cmd` 文件和同名 `.ps1` 文件放在一起。两个工具都使用 Windows PowerShell。
 
 ### Keep Lid Awake · 临时合盖不休眠
 
-在工位之间移动、暂时合上笔记本时，让智能体继续工作或保持语音通话，允许屏幕关闭。双击 **[Keep-Lid-Awake.cmd](Keep-Lid-Awake.cmd)**，输入 0.1–1440 分钟或按回车。看到确认信息后再合盖，保持命令行窗口打开。程序会暂时把当前电源计划的接电和电池合盖动作设为“不采取任何操作”，到期自动恢复。提前结束请在原窗口按回车。若强制关闭或意外中断，重新运行可从 %LOCALAPPDATA%\Keep-Lid-Awake-state.json 恢复原设置，再运行一次即可重新计时。
+双击 **[Keep-Lid-Awake.cmd](Keep-Lid-Awake.cmd)**，输入 0.1–1440 分钟或按回车。确认生效后可合盖，允许息屏。当前电源方案在接电和使用电池时均临时关闭合盖与空闲睡眠。按回车、到期或进程意外退出后还原。断电后重新运行工具或使用 `Keep-Lid-Awake.cmd -Restore` 恢复。
 
-携带笔记本时请注意散热。**不要让笔记本在封闭背包里持续运行。** 使用时放在坚硬、通风的表面，避免遮挡风口，装包前请睡眠或关机。空闲睡眠、低电量、麦克风设置和网络中断仍可能影响任务或通话。
+携带笔记本时请注意散热。**不要让笔记本在封闭背包里持续运行。** 使用时放在坚硬、通风的表面，避免遮挡风口，装包前请睡眠或关机。手动睡眠、低电量、麦克风设置和网络中断仍可能影响任务或通话。
 
 ### Keep Screen On · 临时保持亮屏
 
