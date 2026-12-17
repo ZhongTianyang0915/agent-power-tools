@@ -1,6 +1,10 @@
 # Agent Power Tools for Windows
 
-Two temporary power controls for people working with coding or voice agents. Download the ZIP, extract it, and keep each .cmd file beside its matching .ps1. Both tools use Windows PowerShell and default to 30 minutes. No installation or background service is needed.
+Choose **Keep Lid Awake** to close your laptop briefly during a task or voice call. Choose **Keep Screen On** to glance at an AI agent’s progress without moving the mouse. Both Windows tools default to 30 minutes and run without installation or a background service.
+
+**[Download the ZIP](https://github.com/ZhongTianyang0915/agent-power-tools/releases/latest)** · **[简体中文](#windows-智能体电源工具)**
+
+Extract the ZIP and keep each `.cmd` file beside its matching `.ps1` file. Both tools use Windows PowerShell.
 
 | Launcher | Use | Stop early |
 | --- | --- | --- |
@@ -29,7 +33,9 @@ Double-click and enter 1–1440 whole minutes or press Enter. It requests displa
 
 ## Windows 智能体电源工具
 
-下载并解压 ZIP，保持同名 .cmd 和 .ps1 文件在一起。两个工具都使用 Windows PowerShell，默认 30 分钟，无需安装或后台服务。
+任务或语音通话还在进行，想短暂合上笔记本？选 **Keep Lid Awake**。想随时抬头查看 AI 的工作进度，又不想反复移动鼠标唤醒屏幕？选 **Keep Screen On**。两个工具都默认运行 30 分钟，无需安装或常驻服务。
+
+**[下载并解压 ZIP](https://github.com/ZhongTianyang0915/agent-power-tools/releases/latest)**，将每个 `.cmd` 文件和同名 `.ps1` 文件放在一起。两个工具都使用 Windows PowerShell。
 
 ### Keep Lid Awake · 临时合盖不休眠
 
