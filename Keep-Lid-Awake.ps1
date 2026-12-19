@@ -135,7 +135,15 @@ public static class LidAwakeRequest {
     $previous = 0
     try {
         $watchArgs = '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "{0}" -WatchSession {1}' -f $PSCommandPath, $session
-        Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -WindowStyle Hidden -ArgumentList $watchArgs
+        $watch=[Diagnostics.ProcessStartInfo]::new()
+        $watch.FileName="$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+        $watch.WorkingDirectory=$PSScriptRoot
+        $watch.Arguments=$watchArgs
+        $watch.UseShellExecute=$false
+        $watch.CreateNoWindow=$true
+        $watch.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
+        $helper=[Diagnostics.Process]::Start($watch)
+        $helper.Dispose()
         # ES_CONTINUOUS | ES_SYSTEM_REQUIRED. Do not request ES_DISPLAY_REQUIRED.
         $previous = [LidAwakeRequest]::SetThreadExecutionState([uint32]2147483649)
         if (!$previous) { throw 'Windows rejected the system wake request.' }

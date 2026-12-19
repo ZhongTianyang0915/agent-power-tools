@@ -41,7 +41,14 @@ function Start-TimerJob($key,[int]$minutes){
     $signal=[Threading.EventWaitHandle]::new($false,[Threading.EventResetMode]::ManualReset,"Local\AgentPower-$id")
     try{
         $argsText='-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+(Join-Path $base $file)+'" -Minutes '+$minutes+' -TraySignal '+$id
-        $proc=Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -WindowStyle Hidden -ArgumentList $argsText -PassThru
+        $start=[Diagnostics.ProcessStartInfo]::new()
+        $start.FileName="$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+        $start.WorkingDirectory=$base
+        $start.Arguments=$argsText
+        $start.UseShellExecute=$false
+        $start.CreateNoWindow=$true
+        $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
+        $proc=[Diagnostics.Process]::Start($start)
         $active[$key]=@{P=$proc;Signal=$signal;Until=(Get-Date).AddMinutes($minutes);Stopping=$false}
         Check-Timers
     }catch{$signal.Dispose();throw}
