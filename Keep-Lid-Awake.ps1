@@ -7,6 +7,8 @@
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Language.ps1')
+$powerToolsLanguage = Get-PowerToolsLanguage
 $powercfg = Join-Path $env:SystemRoot 'System32\powercfg.exe'
 $stateFile = Join-Path $env:LOCALAPPDATA 'Keep-Lid-Awake-state.json'
 $mutex = [Threading.Mutex]::new($false, 'Local\Keep-Lid-Awake')
@@ -15,7 +17,7 @@ $ownsMutex = $false
 function Invoke-PowerCfg {
     $output = & $powercfg @args 2>&1
     if ($LASTEXITCODE -ne 0) {
-        throw "powercfg $($args -join ' ') failed: $($output -join ' ')"
+        throw ((Get-PowerToolsText PowerCfgFailed) -f ($args -join ' '),($output -join ' '))
     }
     $output
 }
@@ -23,7 +25,7 @@ function Invoke-PowerCfg {
 function Get-ActiveScheme {
     $output = (Invoke-PowerCfg /getactivescheme) -join ' '
     $match = [regex]::Match($output, '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}')
-    if (!$match.Success) { throw 'Cannot identify the active power plan.' }
+    if (!$match.Success) { throw (Get-PowerToolsText ActiveSchemeMissing) }
     $match.Value
 }
 
@@ -31,7 +33,7 @@ function Get-PlanValues($scheme, $group, $setting) {
     # Only the last two nonblank lines are current values. Numeric settings list bounds above.
     $output = (Invoke-PowerCfg /qh $scheme $group $setting | Where-Object { $_.Trim() } | Select-Object -Last 2) -join [Environment]::NewLine
     $values = [regex]::Matches($output, '(?m)0x([0-9a-fA-F]+)[ \t\r]*$')
-    if ($values.Count -ne 2) { throw "Cannot read AC/DC settings for $setting." }
+    if ($values.Count -ne 2) { throw ((Get-PowerToolsText PlanValuesMissing) -f $setting) }
     foreach ($value in $values) { [Convert]::ToUInt32($value.Groups[1].Value, 16) }
 }
 
@@ -54,7 +56,7 @@ function Restore-PlanValue($scheme, $group, $setting, $source, $original) {
     $live = $pair[$index]
     if ($live -eq $original) { return }
     if ($live -ne 0) {
-        Write-Host "Kept newer $source setting for $setting."
+        Write-Host ((Get-PowerToolsText NewerValue) -f $source,$setting)
         return
     }
     $verb = if ($source -eq 'AC') { '/setacvalueindex' } else { '/setdcvalueindex' }
@@ -80,7 +82,7 @@ function Restore-Plan {
     Update-Plan $scheme
     if ($failures.Count) { throw ($failures -join [Environment]::NewLine) }
     Remove-Item -LiteralPath $stateFile
-    Write-Host 'Timer overrides removed. Newer settings kept.'
+    Write-Host (Get-PowerToolsText Restored)
 }
 
 try {
@@ -89,21 +91,21 @@ try {
     try { $ownsMutex = $mutex.WaitOne($wait) }
     catch [Threading.AbandonedMutexException] { $ownsMutex = $true }
     if (!$ownsMutex) {
-        Write-Host 'Already running. Press Enter in the original window to stop it.'
+        Write-Host (Get-PowerToolsText LidAlreadyRunning)
         return
     }
     if (Test-Path -LiteralPath $stateFile) {
         Restore-Plan
     } elseif ($Restore) {
-        Write-Host 'No saved power settings to restore.'
+        Write-Host (Get-PowerToolsText NoBackup)
     }
     if ($Restore -or $WatchSession) { return }
 
     if ($PSBoundParameters.Count -eq 0) {
-        $duration = Read-Host 'Minutes [30]'
+        $duration = Read-Host (Get-PowerToolsText LidPrompt)
         if ($duration -ne '') {
             if (![double]::TryParse($duration, [ref]$Minutes) -or [double]::IsNaN($Minutes) -or $Minutes -lt 0.1 -or $Minutes -gt 1440) {
-                throw 'Enter a duration between 0.1 and 1440 minutes.'
+                throw (Get-PowerToolsText LidInvalidDuration)
             }
         }
     }
@@ -146,14 +148,14 @@ public static class LidAwakeRequest {
         $helper.Dispose()
         # ES_CONTINUOUS | ES_SYSTEM_REQUIRED. Do not request ES_DISPLAY_REQUIRED.
         $previous = [LidAwakeRequest]::SetThreadExecutionState([uint32]2147483649)
-        if (!$previous) { throw 'Windows rejected the system wake request.' }
+        if (!$previous) { throw (Get-PowerToolsText LidRequestRejected) }
         # Disable the idle timeout even on Modern Standby battery power. Leave VIDEOIDLE alone.
         Set-PlanValues $scheme SUB_SLEEP STANDBYIDLE 0 0
         Set-PlanValues $scheme SUB_BUTTONS LIDACTION 0 0
         Update-Plan $scheme
         $deadline = [DateTime]::UtcNow.AddMinutes($Minutes)
-        Write-Host ("Awake with lid open or closed until {0:HH:mm:ss}. Display timeout unchanged." -f $deadline.ToLocalTime())
-        Write-Host 'Keep this window open. Press Enter here to restore early.'
+        Write-Host ((Get-PowerToolsText LidUntil) -f $deadline.ToLocalTime())
+        Write-Host (Get-PowerToolsText LidStopHelp)
         while ([DateTime]::UtcNow -lt $deadline) {
             if ($signal -and $signal.WaitOne(0)) { break }
             if (!$signal -and ![Console]::IsInputRedirected -and [Console]::KeyAvailable) {
