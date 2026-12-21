@@ -2,7 +2,7 @@
 
 Use **Keep Lid Awake** to keep a task or voice call going when you briefly close your laptop. Use **Keep Screen On** to check progress without moving the mouse. The two standalone timers default to 30 minutes and require no installation or Windows service.
 
-[〔↓ Latest release〕](https://github.com/ZhongTianyang0915/agent-power-tools/releases/latest) · [〔→ 简体中文〕](#windows-智能体电源工具) · [〔→ 繁體中文（臺灣）〕](#windows-代理程式電源工具)
+[〔↓ Latest release〕](https://github.com/ZhongTianyang0915/agent-power-tools/releases/latest) · [〔→ 简体中文〕](#windows-智能体电源工具)
 
 ### Start from the notification area
 
@@ -14,7 +14,7 @@ Select **Stop** for one timer, **Stop all** for both, or **Exit and stop** to en
 
 ### Change the language
 
-Choose **Language** in the tray menu, then select **English**, **简体中文** or **繁體中文（臺灣）**. Labels and statuses change immediately. The choice is saved for your Windows user and applies the next time you open a standalone timer or launch the tray. The first launch uses the Windows display language for Chinese and English for other languages.
+Choose **Language** in the tray menu, then select **English**, **简体中文** or **繁體中文（臺灣）** (Traditional Chinese). Labels and statuses change immediately. The choice is saved for your Windows user and applies the next time you open a standalone timer or launch the tray. The first launch uses the Windows display language for Chinese and English for other languages.
 
 To upgrade, use **Exit and stop** and close any standalone timer, then extract the complete new release into a folder. Keep `Language.ps1` alongside the other scripts.
 
@@ -59,7 +59,7 @@ Run the offline language checks from the source folder with `powershell.exe -NoP
 
 **合盖防睡眠**可在短暂合上笔记本电脑时继续执行任务或进行语音通话。**保持亮屏**可让你无需移动鼠标就能查看任务进度。两种独立计时默认均为 30 分钟，无需安装软件或注册 Windows 服务。
 
-[〔↓ 最新发行版〕](https://github.com/ZhongTianyang0915/agent-power-tools/releases/latest) · [〔→ English〕](#agent-power-tools-for-windows) · [〔→ 繁體中文（臺灣）〕](#windows-代理程式電源工具)
+[〔↓ 最新发行版〕](https://github.com/ZhongTianyang0915/agent-power-tools/releases/latest) · [〔→ English〕](#agent-power-tools-for-windows)
 
 ### 从通知区域启动
 
@@ -109,60 +109,3 @@ Run the offline language checks from the source folder with `powershell.exe -NoP
 GitHub 自动生成的源码包没有可执行文件。在解压后的文件夹中运行 **Build.cmd**，可用 64 位 .NET Framework C# 编译器编译启动器。也可用 **Tray.cmd** 启动托盘。运行批处理时可能短暂出现命令窗口。[〔▤ 启动器源码〕](AgentPowerTools.cs)
 
 在源码文件夹中运行 `powershell.exe -NoProfile -STA -File .\Tray.ps1 -SelfTest` 可离线检查语言功能。检查使用临时语言设置和模拟计时状态。
-
----
-
-## Windows 代理程式電源工具
-
-**闔蓋時防止睡眠**可讓筆電在短暫闔蓋時繼續執行任務或進行語音通話。**保持螢幕開啟**讓你無須移動滑鼠就能查看任務進度。兩個獨立計時器預設皆為 30 分鐘，無須安裝軟體或註冊 Windows 服務。
-
-[〔↓ 最新發行版〕](https://github.com/ZhongTianyang0915/agent-power-tools/releases/latest) · [〔→ English〕](#agent-power-tools-for-windows) · [〔→ 简体中文〕](#windows-智能体电源工具)
-
-### 從通知區域啟動
-
-1. 下載最新發行版的 **agent-power-tools-v1.2.0.zip**，將所有檔案解壓縮到同一個資料夾。
-2. 在 64 位元 Windows 上按兩下 **AgentPowerTools.exe**。通知區域會顯示圖示，選擇計時前不會開始計時。
-3. 用滑鼠右鍵點選工作列通知區域的圖示。若圖示隱藏，請展開通知區域的隱藏圖示。選擇功能及 15、30、60、120 或 240 分鐘，選單會顯示各項計時的結束時間。
-
-「停止」結束對應計時，「全部停止」結束兩項計時，「停止並結束」會結束從該選單啟動的計時並關閉工具。通知區域的工具可管理從它的選單啟動的計時。每個 Windows 工作階段只會執行一個執行個體。
-
-### 切換語言
-
-在通知區域的選單選取「語言」，再選擇 **English**、**简体中文**或**繁體中文（臺灣）**。選單與狀態會立即更新。設定會儲存在目前的 Windows 使用者帳戶，下次啟動工具或獨立計時器時會沿用。首次執行時，Windows 顯示語言為中文就會選擇對應的中文介面，其他語言使用英文。
-
-升級前，請選擇「停止並結束」並關閉獨立計時視窗，接著將新版完整解壓縮到資料夾。請將 `Language.ps1` 和其他指令碼放在一起。
-
-### 獨立計時器
-
-如需自訂時間，請使用下列獨立啟動檔。兩個啟動檔皆透過 Windows PowerShell 執行。計時期間請保持對應的視窗開啟。
-
-| 啟動檔 | 時間 | 提早停止 |
-| --- | --- | --- |
-| [〔▤ Keep-Lid-Awake.cmd〕](Keep-Lid-Awake.cmd) | 0.1–1440 分鐘 | 在原本的視窗按 Enter。 |
-| [〔▤ Keep-Screen-On.cmd〕](Keep-Screen-On.cmd) | 1–1440 的整數分鐘數 | 關閉對應的視窗。 |
-
-#### 闔蓋時防止睡眠
-
-計時期間，使用中的電源計畫會暫時停用接上電源及使用電池時的闔蓋睡眠與閒置睡眠。螢幕仍可關閉。計時到期或提早停止時，工具會逐一檢查設定。仍為暫時值（零）的項目才會還原。如果在計時期間改成其他值，工具會保留該設定。手動改成相同的零值則無法辨識。讀取設定失敗時，工具會保留原設定的快照供日後重試。
-
-計時處理程序結束後，可由背景輔助處理程序還原設定。若遇到斷電，請重新啟動工具或執行 `Keep-Lid-Awake.cmd -Restore` 還原已儲存的設定。
-
-這項功能適合短暫移動時使用。**放入封閉的背包前，請先讓筆電進入睡眠或關機。** 使用時將筆電放在堅固、通風的表面，保持散熱孔暢通。手動睡眠、電量過低、麥克風設定及網路中斷仍可能影響任務或通話。
-
-#### 保持螢幕開啟
-
-計時器透過 `SetThreadExecutionState` 要求系統與螢幕保持喚醒。處理程序結束後會回復平常的閒置行為。鎖定螢幕原則、手動睡眠及闔蓋動作仍會生效。在公共場所請留意螢幕上的敏感資訊。
-
-### PowerShell 範例
-
-```powershell
-.\Keep-Lid-Awake.cmd -Minutes 45
-.\Keep-Lid-Awake.cmd -Restore
-.\Keep-Screen-On.ps1 -Minutes 20
-```
-
-### 從原始碼執行
-
-GitHub 自動產生的原始碼壓縮檔沒有執行檔。可在解壓縮的資料夾中執行 **Build.cmd**，以 64 位元 .NET Framework C# 編譯器編譯啟動程式。也可執行 **Tray.cmd** 從通知區域啟動。開啟批次檔時可能會短暫顯示命令提示字元視窗。[〔▤ 啟動程式原始碼〕](AgentPowerTools.cs)
-
-在原始碼資料夾執行 `powershell.exe -NoProfile -STA -File .\Tray.ps1 -SelfTest` 即可離線檢查語言功能。檢查會使用暫存語言設定及模擬的計時狀態。
