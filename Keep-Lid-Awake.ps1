@@ -9,98 +9,29 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Language.ps1')
 $powerToolsLanguage = Get-PowerToolsLanguage
-$powercfg = Join-Path $env:SystemRoot 'System32\powercfg.exe'
-$stateFile = Join-Path $env:LOCALAPPDATA 'Keep-Lid-Awake-state.json'
-$mutex = [Threading.Mutex]::new($false, 'Local\Keep-Lid-Awake')
-$ownsMutex = $false
-
-function Invoke-PowerCfg {
-    $output = & $powercfg @args 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        throw ((Get-PowerToolsText PowerCfgFailed) -f ($args -join ' '),($output -join ' '))
-    }
-    $output
+. (Join-Path $PSScriptRoot 'Lid-Recovery.ps1')
+if ($WatchSession) {
+    Invoke-LidRecovery ([guid]$WatchSession) -Wait
+    return
 }
-
-function Get-ActiveScheme {
-    $output = (Invoke-PowerCfg /getactivescheme) -join ' '
-    $match = [regex]::Match($output, '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}')
-    if (!$match.Success) { throw (Get-PowerToolsText ActiveSchemeMissing) }
-    $match.Value
+# A just-finished timer's watcher can briefly hold the lock while disarming.
+$locks=@(Enter-LidLock 1500)
+if (!$locks.Count) {
+    Write-Host (Get-PowerToolsText LidAlreadyRunning)
+    return
 }
-
-function Get-PlanValues($scheme, $group, $setting) {
-    # Only the last two nonblank lines are current values. Numeric settings list bounds above.
-    $output = (Invoke-PowerCfg /qh $scheme $group $setting | Where-Object { $_.Trim() } | Select-Object -Last 2) -join [Environment]::NewLine
-    $values = [regex]::Matches($output, '(?m)0x([0-9a-fA-F]+)[ \t\r]*$')
-    if ($values.Count -ne 2) { throw ((Get-PowerToolsText PlanValuesMissing) -f $setting) }
-    foreach ($value in $values) { [Convert]::ToUInt32($value.Groups[1].Value, 16) }
-}
-
-function Set-PlanValues($scheme, $group, $setting, $ac, $dc) {
-    Invoke-PowerCfg /setacvalueindex $scheme $group $setting $ac | Out-Null
-    Invoke-PowerCfg /setdcvalueindex $scheme $group $setting $dc | Out-Null
-}
-
-function Update-Plan($scheme) {
-    if ((Get-ActiveScheme) -eq $scheme) {
-        Invoke-PowerCfg /setactive $scheme | Out-Null
-    }
-}
-
-function Restore-PlanValue($scheme, $group, $setting, $source, $original) {
-    # All timer overrides are zero. Read again before each individual write.
-    if ($null -eq $original) { return }
-    $pair = Get-PlanValues $scheme $group $setting
-    $index = if ($source -eq 'AC') { 0 } else { 1 }
-    $live = $pair[$index]
-    if ($live -eq $original) { return }
-    if ($live -ne 0) {
-        Write-Host ((Get-PowerToolsText NewerValue) -f $source,$setting)
-        return
-    }
-    $verb = if ($source -eq 'AC') { '/setacvalueindex' } else { '/setdcvalueindex' }
-    Invoke-PowerCfg $verb $scheme $group $setting $original | Out-Null
-}
-
-function Restore-Plan {
-    $saved = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
-    if ($WatchSession -and $saved.Session -ne $WatchSession) { return }
-    $scheme = ([guid]$saved.Scheme).ToString()
-    # A failed read or write must not block recovery of the other three values.
-    # Retain the snapshot for the watchdog or a later -Restore on any error.
-    $failures = @()
-    foreach ($entry in @(
-        @('SUB_BUTTONS','LIDACTION','AC',$saved.Ac),
-        @('SUB_BUTTONS','LIDACTION','DC',$saved.Dc),
-        @('SUB_SLEEP','STANDBYIDLE','AC',$saved.IdleAc),
-        @('SUB_SLEEP','STANDBYIDLE','DC',$saved.IdleDc)
-    )) {
-        try { Restore-PlanValue $scheme @entry }
-        catch { $failures += $_.Exception.Message }
-    }
-    Update-Plan $scheme
-    if ($failures.Count) { throw ($failures -join [Environment]::NewLine) }
-    Remove-Item -LiteralPath $stateFile
-    Write-Host (Get-PowerToolsText Restored)
-}
-
+$signal=$null
 try {
-    # A separate hidden process takes over if the console closes during the timer.
-    $wait = if ($WatchSession) { -1 } else { 0 }
-    try { $ownsMutex = $mutex.WaitOne($wait) }
-    catch [Threading.AbandonedMutexException] { $ownsMutex = $true }
-    if (!$ownsMutex) {
-        Write-Host (Get-PowerToolsText LidAlreadyRunning)
-        return
-    }
-    if (Test-Path -LiteralPath $stateFile) {
-        Restore-Plan
+    if ([IO.File]::Exists($stateFile)) {
+        try {
+            $stale=Read-LidSnapshot
+            Restore-LidSnapshot ([guid]$stale.Session)
+            Write-Host (Get-PowerToolsText Restored)
+        } catch { throw (Get-PowerToolsText LidRestoreFailed) }
     } elseif ($Restore) {
         Write-Host (Get-PowerToolsText NoBackup)
     }
-    if ($Restore -or $WatchSession) { return }
-
+    if ($Restore) { return }
     if ($PSBoundParameters.Count -eq 0) {
         $duration = Read-Host (Get-PowerToolsText LidPrompt)
         if ($duration -ne '') {
@@ -130,29 +61,62 @@ public static class LidAwakeRequest {
         Dc = $lid[1]
         IdleAc = $idle[0]
         IdleDc = $idle[1]
+        Pending = @()
+        NeedsApply = $false
     }
     $temp = "$stateFile.$session.tmp"
-    $saved | ConvertTo-Json | Set-Content -LiteralPath $temp -Encoding UTF8
-    [IO.File]::Move($temp, $stateFile)
     $previous = 0
+    $armed = $false
     try {
-        $watchArgs = '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "{0}" -WatchSession {1}' -f $PSCommandPath, $session
-        $watch=[Diagnostics.ProcessStartInfo]::new()
-        $watch.FileName="$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-        $watch.WorkingDirectory=$PSScriptRoot
-        $watch.Arguments=$watchArgs
-        $watch.UseShellExecute=$false
-        $watch.CreateNoWindow=$true
-        $watch.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
-        $helper=[Diagnostics.Process]::Start($watch)
-        $helper.Dispose()
-        # ES_CONTINUOUS | ES_SYSTEM_REQUIRED. Do not request ES_DISPLAY_REQUIRED.
+        # No plan change until the standalone recovery copy, sign-in shortcut,
+        # snapshot and crash watcher are ready. The helper also reads legacy snapshots.
+        try {
+            $worker = Enable-LidRecovery $session
+            $saved | ConvertTo-Json | Set-Content -LiteralPath $temp -Encoding UTF8
+            [IO.File]::Move($temp, $stateFile)
+            $armed = $true
+            if ((Read-LidSnapshot).Session -ne $session) { throw 'Snapshot mismatch' }
+            $watch=[Diagnostics.ProcessStartInfo]::new()
+            $watch.FileName=$recoveryHost
+            $watch.WorkingDirectory=$recoveryRoot
+            $watch.Arguments=(Get-LidArguments $session)+' -WaitForOwner'
+            $watch.UseShellExecute=$false
+            $watch.CreateNoWindow=$true
+            $watch.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
+            $ready=[Threading.EventWaitHandle]::new($false,[Threading.EventResetMode]::ManualReset,"Local\LidWatchReady-$session")
+            $helper=$null
+            try {
+                $helper=[Diagnostics.Process]::Start($watch)
+                if (!$helper -or !$ready.WaitOne(12000) -or $helper.HasExited) { throw 'Watchdog unavailable.' }
+            } finally {
+                $ready.Dispose()
+                if ($helper) { $helper.Dispose() }
+            }
+        } catch { throw (Get-PowerToolsText LidArmFailed) }
+        finally { [IO.File]::Delete($temp) }
         $previous = [LidAwakeRequest]::SetThreadExecutionState([uint32]2147483649)
         if (!$previous) { throw (Get-PowerToolsText LidRequestRejected) }
-        # Disable the idle timeout even on Modern Standby battery power. Leave VIDEOIDLE alone.
-        Set-PlanValues $scheme SUB_SLEEP STANDBYIDLE 0 0
-        Set-PlanValues $scheme SUB_BUTTONS LIDACTION 0 0
-        Update-Plan $scheme
+        # Leave display timeouts and all other power settings untouched.
+        foreach ($item in @(
+            @('SUB_SLEEP','STANDBYIDLE',0,'IdleAc'),@('SUB_SLEEP','STANDBYIDLE',1,'IdleDc'),
+            @('SUB_BUTTONS','LIDACTION',0,'Ac'),@('SUB_BUTTONS','LIDACTION',1,'Dc')
+        )) {
+            $group,$setting,$index,$field=$item
+            if ($saved[$field] -eq 0) { continue }
+            $verb=if ($index -eq 0) {'/setacvalueindex'} else {'/setdcvalueindex'}
+            if ((Get-ActiveScheme) -ne $scheme -or (Get-PlanValues $scheme $group $setting)[$index] -ne $saved[$field]) {
+                throw (Get-PowerToolsText LidPlanChanged)
+            }
+            # Journal just this field before its write. Later untouched fields are not ours.
+            $saved.Pending+=$field
+            $saved.NeedsApply=$true
+            Save-LidProgress $saved
+            Invoke-PowerCfg $verb $scheme $group $setting 0 | Out-Null
+            if ((Get-PlanValues $scheme $group $setting)[$index] -ne 0) { throw (Get-PowerToolsText LidPlanChanged) }
+        }
+        if ((Get-ActiveScheme) -ne $scheme) { throw (Get-PowerToolsText LidPlanChanged) }
+        if ($saved.NeedsApply) { Update-Plan $scheme }
+        if ((Get-ActiveScheme) -ne $scheme) { throw (Get-PowerToolsText LidPlanChanged) }
         $deadline = [DateTime]::UtcNow.AddMinutes($Minutes)
         Write-Host ((Get-PowerToolsText LidUntil) -f $deadline.ToLocalTime())
         Write-Host (Get-PowerToolsText LidStopHelp)
@@ -165,16 +129,20 @@ public static class LidAwakeRequest {
         }
     }
     finally {
-        try { Restore-Plan }
-        finally {
-            if ($previous) {
-                [void][LidAwakeRequest]::SetThreadExecutionState($previous)
+        try {
+            if ($armed) {
+                Restore-LidSnapshot $session
+                Write-Host (Get-PowerToolsText Restored)
+            } else {
+                Remove-LidRecovery $session
             }
+        } catch { throw (Get-PowerToolsText LidRestoreFailed) }
+        finally {
+            if ($previous) { [void][LidAwakeRequest]::SetThreadExecutionState($previous) }
         }
     }
 }
 finally {
-    if ($ownsMutex) { $mutex.ReleaseMutex() }
-    $mutex.Dispose()
+    Exit-LidLock $locks
     if ($signal) { $signal.Dispose() }
 }
