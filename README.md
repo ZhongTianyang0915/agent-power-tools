@@ -6,9 +6,9 @@ Use **Keep Lid Awake** to keep a task or voice call going when you briefly close
 
 ### Start from the notification area
 
-1. Download **agent-power-tools-v1.3.0.zip** from the latest release. Extract all files to one folder.
+1. Download **agent-power-tools-v1.4.0.zip** from the latest release. Extract all files to one folder.
 2. On 64-bit Windows, double-click **AgentPowerTools.exe**. A tray icon appears. Timers start only when selected.
-3. Right-click the icon in the taskbar notification area. If the icon is hidden, open the tray overflow. Choose a timer and select 15, 30, 60, 120 or 240 minutes. The menu shows the end time for each active timer.
+3. Right-click the icon in the taskbar notification area. If the icon is hidden, open the tray overflow. Choose a timer, then select 15, 30, 60, 120 or 240 minutes, or choose **Custom duration…**. Enter hours and minutes or just the total minutes (1–1,440 whole minutes). Check the estimated end time and choose **Start**. For example, 1 hour and 30 minutes works the same as 90 minutes. Cancel leaves the timer off. Stop an active timer before changing its duration.
 
 Select **Stop** for one timer, **Stop all** for both, or **Exit and stop** to end the tray's timers and close it. The tray controls timers started from its menu and allows one instance per Windows session.
 
@@ -20,7 +20,7 @@ To upgrade, use **Exit and stop** and close any standalone timer, then extract t
 
 ### Standalone timers
 
-Use a standalone launcher for a custom duration. Both launchers use Windows PowerShell. Keep its console window open during the timer.
+You can also set a duration from a standalone launcher. Both launchers use Windows PowerShell. Keep its console window open during the timer.
 
 | Launcher | Duration | Stop early |
 | --- | --- | --- |
@@ -67,9 +67,9 @@ Run the offline language checks from the source folder with `powershell.exe -NoP
 
 ### 从通知区域启动
 
-1. 下载最新发行版的 **agent-power-tools-v1.3.0.zip**，将所有文件解压到同一个文件夹。
+1. 下载最新发行版的 **agent-power-tools-v1.4.0.zip**，将所有文件解压到同一个文件夹。
 2. 在 64 位 Windows 上双击 **AgentPowerTools.exe**。托盘图标随即出现，选择计时前不会启动计时。
-3. 右键点击任务栏通知区域中的图标。若图标隐藏，请展开托盘。选择功能及 15、30、60、120 或 240 分钟，菜单会显示各项计时的结束时间。
+3. 右键点击任务栏通知区域中的图标。若图标隐藏，请展开托盘。选择功能后，可选 15、30、60、120 或 240 分钟，也可选 **自定义时长…**。可分别填写小时和分钟，或只填总分钟数，合计 1 至 1440 个整分钟。确认预计结束时间后，点击 **开始**。例如，1 小时 30 分钟与直接输入 90 分钟相同。取消不会启动计时。要改动正在运行的计时，请先停止该项。
 
 「停止」结束对应的计时，「全部停止」结束两项计时，「停止并退出」结束托盘启动的计时并退出。托盘管理从其菜单启动的计时，每个 Windows 会话只运行一个实例。
 
@@ -81,7 +81,7 @@ Run the offline language checks from the source folder with `powershell.exe -NoP
 
 ### 独立计时
 
-需要自定义时长时，可以使用独立入口。两个入口都使用 Windows PowerShell，计时期间请保持对应窗口打开。
+也可以从独立入口设置时长。两个入口都使用 Windows PowerShell，计时期间请保持对应窗口打开。
 
 | 入口 | 时长 | 提前停止 |
 | --- | --- | --- |

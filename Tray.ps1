@@ -49,7 +49,9 @@ function Update-TrayLanguage {
         $group=$items[$key]
         $group.Text=Get-PowerToolsText $key
         foreach ($item in $group.DropDownItems) {
-            $item.Text=if ($item.Tag.Minutes) {
+            $item.Text=if ($item.Tag.Custom) {
+                Get-PowerToolsText CustomDuration
+            } elseif ($item.Tag.Minutes) {
                 (Get-PowerToolsText Minutes) -f $item.Tag.Minutes
             } else {
                 Get-PowerToolsText Stop
@@ -65,7 +67,111 @@ function Update-TrayLanguage {
     Check-Timers
 }
 
-function Start-TimerJob($key,[int]$minutes) {
+function Update-DurationSummary($window) {
+    $fields=$window.Tag
+    $hours=$fields.HourBox.Text.Trim()
+    $minutes=$fields.MinuteBox.Text.Trim()
+    $total=0
+    if ($hours -match '^[0-9]{0,2}$' -and $minutes -match '^[0-9]{0,4}$') {
+        $total=60*[int]$hours+[int]$minutes
+    }
+    if ($total -lt 1 -or $total -gt 1440) { $total=0 }
+    $fields.Total=$total
+    $window.AcceptButton.Enabled=($total -gt 0)
+    if ($total) {
+        $end=(Get-Date).AddMinutes($total)
+        $fields.Summary.ForeColor=[Drawing.SystemColors]::HotTrack
+        $fields.Summary.Text=(Get-PowerToolsText DurationPreview) -f $total,$end.ToString('MM/dd HH:mm')
+    } else {
+        $fields.Summary.ForeColor=[Drawing.SystemColors]::WindowText
+        $fields.Summary.Text=Get-PowerToolsText DurationRange
+    }
+}
+
+function New-DurationDialog($key) {
+    $window=[Windows.Forms.Form]::new()
+    $window.Text=Get-PowerToolsText $key
+    $window.Font=[Drawing.SystemFonts]::MessageBoxFont
+    $window.FormBorderStyle='FixedDialog'
+    $window.MaximizeBox=$false
+    $window.MinimizeBox=$false
+    $window.StartPosition='CenterScreen'
+    $window.ShowIcon=$false
+    $window.AutoScaleDimensions=[Drawing.SizeF]::new(96,96)
+    $window.AutoScaleMode='Dpi'
+    $window.ClientSize=[Drawing.Size]::new(364,204)
+    $window.SuspendLayout()
+    $fields=@{Total=0}
+    $window.Tag=$fields
+    foreach ($unit in 'HourBox','MinuteBox') {
+        $left=if ($unit -eq 'HourBox') {20} else {190}
+        $label=[Windows.Forms.Label]::new()
+        $label.Text=Get-PowerToolsText $unit
+        $label.SetBounds($left,18,154,22)
+        $window.Controls.Add($label)
+        $box=[Windows.Forms.TextBox]::new()
+        $box.Name=$unit
+        $box.AccessibleName=$label.Text
+        $box.Text='0'
+        $box.TextAlign='Center'
+        $box.Font=[Drawing.Font]::new($window.Font.FontFamily,15)
+        $box.SetBounds($left,42,154,34)
+        $box.Add_Enter({param($sender,$eventArgs) $sender.SelectAll()})
+        $box.Add_TextChanged({param($sender,$eventArgs) Update-DurationSummary ($sender.FindForm())})
+        $fields[$unit]=$box
+        $window.Controls.Add($box)
+    }
+    $summary=[Windows.Forms.Label]::new()
+    $summary.SetBounds(20,87,324,48)
+    $fields.Summary=$summary
+    $window.Controls.Add($summary)
+    $start=[Windows.Forms.Button]::new()
+    $start.Text=Get-PowerToolsText StartTimer
+    $start.DialogResult='OK'
+    $start.SetBounds(142,150,96,33)
+    $window.Controls.Add($start)
+    $window.AcceptButton=$start
+    $cancel=[Windows.Forms.Button]::new()
+    $cancel.Text=Get-PowerToolsText Cancel
+    $cancel.DialogResult='Cancel'
+    $cancel.SetBounds(248,150,96,33)
+    $window.Controls.Add($cancel)
+    $window.CancelButton=$cancel
+    $window.ActiveControl=$fields.MinuteBox
+    $window.Add_Shown({param($sender,$eventArgs) $sender.Tag.MinuteBox.SelectAll()})
+    $window.ResumeLayout($true)
+    Update-DurationSummary $window
+    return $window
+}
+
+function Read-CustomDuration($key) {
+    $dialog=New-DurationDialog $key
+    $clock=[Windows.Forms.Timer]::new()
+    try {
+        $clock.Interval=1000
+        $clock.Tag=$dialog
+        $clock.Add_Tick({param($sender,$eventArgs) Update-DurationSummary $sender.Tag})
+        $clock.Start()
+        if ($dialog.ShowDialog() -eq [Windows.Forms.DialogResult]::OK) {
+            return $dialog.Tag.Total
+        }
+    } finally {
+        $clock.Dispose()
+        $dialog.Dispose()
+    }
+}
+
+function Start-CustomTimer($key) {
+    Check-Timers
+    if ($active.ContainsKey($key)) {
+        Notice ((Get-PowerToolsText TimerActive) -f (Get-PowerToolsText $key))
+        return
+    }
+    $duration=Read-CustomDuration $key
+    if ($duration) { Start-TimerJob $key $duration }
+}
+
+function Start-TimerJob($key,[ValidateRange(1,1440)][int]$minutes) {
     Check-Timers
     if ($active.ContainsKey($key)) {
         Notice ((Get-PowerToolsText TimerActive) -f (Get-PowerToolsText $key))
@@ -116,6 +222,12 @@ foreach ($key in 'Lid','Screen') {
             catch { Notice ((Get-PowerToolsText TimerStartFailed) -f (Get-PowerToolsText $sender.Tag.Key),$_.Exception.Message) }
         })
     }
+    $custom=$group.DropDownItems.Add('')
+    $custom.Tag=@{Key=$key;Custom=$true}
+    $custom.Add_Click({param($sender,$eventArgs)
+        try { Start-CustomTimer $sender.Tag.Key }
+        catch { Notice ((Get-PowerToolsText TimerStartFailed) -f (Get-PowerToolsText $sender.Tag.Key),$_.Exception.Message) }
+    })
     $stop=$group.DropDownItems.Add('')
     $stop.Tag=@{Key=$key}
     $stop.Add_Click({param($sender,$eventArgs) Stop-TimerJob $sender.Tag.Key})
